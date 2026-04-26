@@ -4,6 +4,10 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+
+const JWT_SECRET = 'super-secret-vtop-key-for-local-testing';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,9 +19,9 @@ app.use(cors());
 app.use(express.json());
 
 // MongoDB connection
-mongoose.connect('mongodb://localhost:27017/vtop', {
+mongoose.connect('mongodb://localhost:27017/webtech', {
 }).then(() => {
-  console.log('Connected to MongoDB local instance (vtop)');
+  console.log('Connected to MongoDB local instance (webtech)');
 }).catch(err => {
   console.error('Failed to connect to MongoDB', err);
 });
@@ -34,7 +38,7 @@ const userSchema = new mongoose.Schema({
   regNum: { type: String, required: true, unique: true },
   email: String,
   mobile: String,
-  password: { type: String, required: true }, // Store as plain text only for local testing simulation
+  password: { type: String, required: true }, // Stored as bcrypt hash
   department: String,
   gender: String,
   dob: String,
@@ -72,7 +76,7 @@ const slugify = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace
 */
 app.post('/api/auth/register', async (req, res) => {
   const { name, regNum, email, mobile, password, department, gender, dob } = req.body;
-  
+
   if (!name || !regNum || !password) {
     return res.status(400).json({ success: false, message: 'Missing required fields' });
   }
@@ -84,13 +88,16 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(409).json({ success: false, message: 'User with this Registration Number already exists' });
     }
 
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
     const newUser = new User({
       id: Date.now().toString(),
       name,
       regNum,
       email,
       mobile,
-      password, // Plain text as per original mock
+      password: hashedPassword, // Store hashed password
       department,
       gender,
       dob,
@@ -108,31 +115,43 @@ app.post('/api/auth/register', async (req, res) => {
 
 app.post('/api/auth/login', async (req, res) => {
   const { username, password } = req.body;
-  
-  try {
-    const user = await User.findOne({ regNum: username, password });
-    
-    if (user) {
-      // Record login timestamp at top level and in session log
-      const now = new Date();
-      user.lastLoginTime = now;
-      user.sessionLogs.push({ loginTime: now });
-      await user.save();
-      
-      // Get the newly created session id (last inserted)
-      const currentSession = user.sessionLogs[user.sessionLogs.length - 1];
-      const sessionId = currentSession._id;
 
-      // Exclude password from the returned object token
-      const userObj = user.toObject();
-      delete userObj.password;
-      
-      res.json({ 
-        success: true, 
-        message: 'Logged in successfully', 
-        user: { ...userObj, sessionId }, // include sessionId in client response
-        token: user.regNum,
-      });
+  try {
+    const user = await User.findOne({ regNum: username });
+
+    if (user) {
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (isMatch) {
+        // Record login timestamp at top level and in session log
+        const now = new Date();
+        user.lastLoginTime = now;
+        user.sessionLogs.push({ loginTime: now });
+        await user.save();
+
+        // Get the newly created session id (last inserted)
+        const currentSession = user.sessionLogs[user.sessionLogs.length - 1];
+        const sessionId = currentSession._id;
+
+        // Generate JWT token
+        const token = jwt.sign(
+          { userId: user._id, regNum: user.regNum, sessionId },
+          JWT_SECRET,
+          { expiresIn: '2h' }
+        );
+
+        // Exclude password from the returned object token
+        const userObj = user.toObject();
+        delete userObj.password;
+
+        res.json({
+          success: true,
+          message: 'Logged in successfully',
+          user: { ...userObj, sessionId }, // include sessionId in client response
+          token: token,
+        });
+      } else {
+        res.status(401).json({ success: false, message: 'Invalid credentials. Please verify your Registration Number and Password.' });
+      }
     } else {
       res.status(401).json({ success: false, message: 'Invalid credentials. Please verify your Registration Number and Password.' });
     }
@@ -145,13 +164,13 @@ app.post('/api/auth/login', async (req, res) => {
 app.post('/api/auth/logout', async (req, res) => {
   const { regNum, sessionId } = req.body;
   if (!regNum || !sessionId) {
-     return res.status(400).json({ success: false, message: 'Requires regNum and sessionId' });
+    return res.status(400).json({ success: false, message: 'Requires regNum and sessionId' });
   }
 
   try {
     const user = await User.findOne({ regNum });
     if (!user) {
-       return res.status(404).json({ success: false, message: 'User not found' });
+      return res.status(404).json({ success: false, message: 'User not found' });
     }
 
     const session = user.sessionLogs.id(sessionId);
@@ -176,18 +195,19 @@ app.post('/api/auth/logout', async (req, res) => {
 */
 app.get('/api/module/:category/:submenu', async (req, res) => {
   const { category, submenu } = req.params;
-  const regNumHeader = req.headers['authorization'] || ''; 
-  
+  const authHeader = req.headers['authorization'] || '';
+
   const categorySlug = slugify(category);
   const submenuSlug = slugify(submenu);
-  
+
   let tokenMatchedUser = null;
-  if (regNumHeader) {
-      try {
-         tokenMatchedUser = await User.findOne({ regNum: regNumHeader });
-      } catch (err) {
-         console.error("DB Match error:", err);
-      }
+  if (authHeader) {
+    try {
+      const decoded = jwt.verify(authHeader, JWT_SECRET);
+      tokenMatchedUser = await User.findOne({ regNum: decoded.regNum });
+    } catch (err) {
+      console.error("JWT Verification error:", err.message);
+    }
   }
 
   console.log(`[API Request] Cat: ${categorySlug}, Sub: ${submenuSlug}, User: ${tokenMatchedUser?.name || 'Guest'}`);
@@ -225,15 +245,41 @@ app.get('/api/module/:category/:submenu', async (req, res) => {
     return res.json({ success: true, payload: payloadStructure });
   }
 
-  // Fallback Generation
-  res.json({
-    success: true,
-    payload: {
-      title: submenu.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-      type: "placeholder",
-      message: `The backend structure for '${submenu}' under '${category}' is currently not defined in data.json.`
-    }
-  });
+  // Intelligent Fallback Mock Generator
+  const formattedTitle = submenu.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+
+  if (submenuSlug.includes('registration') || submenuSlug.includes('apply') || submenuSlug.includes('upload') || submenuSlug.includes('request') || submenuSlug.includes('feedback')) {
+    // Generate a mock form
+    res.json({
+      success: true,
+      payload: {
+        title: formattedTitle,
+        type: "form",
+        fields: [
+          { name: "studentName", label: "Student Name", type: "text", defaultValue: tokenMatchedUser?.name || "Student", readOnly: true },
+          { name: "regNum", label: "Registration Number", type: "text", defaultValue: tokenMatchedUser?.regNum || "TEST1234", readOnly: true },
+          { name: "requestType", label: "Request Type", type: "select", options: ["Standard", "Urgent", "Special"] },
+          { name: "details", label: "Provide Details", type: "textarea" },
+          { name: "attachment", label: "Supporting Document (URL/Reference)", type: "text" }
+        ]
+      }
+    });
+  } else {
+    // Generate a mock table
+    res.json({
+      success: true,
+      payload: {
+        title: formattedTitle,
+        type: "table",
+        columns: ["S.No", "Reference ID", "Date", "Status", "Remarks"],
+        data: [
+          { "S.No": 1, "Reference ID": `REF-${Math.floor(Math.random() * 9000) + 1000}`, "Date": "12-Oct-2025", "Status": "Approved", "Remarks": "Processed successfully" },
+          { "S.No": 2, "Reference ID": `REF-${Math.floor(Math.random() * 9000) + 1000}`, "Date": "05-Nov-2025", "Status": "Pending", "Remarks": "Awaiting approval" },
+          { "S.No": 3, "Reference ID": `REF-${Math.floor(Math.random() * 9000) + 1000}`, "Date": "20-Nov-2025", "Status": "Rejected", "Remarks": "Insufficient details provided" }
+        ]
+      }
+    });
+  }
 });
 
 app.listen(PORT, () => {

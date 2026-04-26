@@ -4,57 +4,75 @@ interface SpotlightCardProps {
   badgeLabel: string;
   badgeCount?: number;
   message: string;
+  onClick?: () => void;
 }
 
-export default function SpotlightCard({ badgeLabel, badgeCount, message }: SpotlightCardProps) {
+export default function SpotlightCard({ badgeLabel, badgeCount, message, onClick }: SpotlightCardProps) {
   return (
-    <div className="spotlight-card fade-in" style={{
-      backgroundColor: 'var(--bg-card-light)',
-      borderRadius: '10px',
-      padding: '20px',
-      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+    <div className="spotlight-card fade-in" onClick={onClick} style={{
+      background: 'var(--bg-card)',
+      border: '1px solid var(--border-color)',
+      borderRadius: '8px',
+      padding: '1.5rem',
+      boxShadow: 'var(--shadow-sm)',
       display: 'flex',
-      alignItems: 'center',
+      flexDirection: 'column',
       gap: '1rem',
-      marginBottom: '1rem',
-      transition: 'transform 0.2s, box-shadow 0.2s',
+      transition: 'all 0.2s ease',
       cursor: 'pointer'
-    }}>
-      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-        <span style={{ 
-          backgroundColor: 'var(--primary)', 
-          color: 'white', 
-          padding: '4px 8px', 
-          borderRadius: '4px', 
-          fontSize: '0.75rem', 
-          fontWeight: 600,
-          whiteSpace: 'nowrap'
-        }}>
-          {badgeLabel}
-        </span>
-        {badgeCount !== undefined && badgeCount > 0 && (
-          <span style={{
-            backgroundColor: 'var(--error)',
-            color: 'white',
-            borderRadius: '50%',
-            width: '20px',
-            height: '20px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '0.75rem',
-            fontWeight: 'bold'
+    }}
+    onMouseEnter={(e) => {
+      e.currentTarget.style.transform = 'translateY(-2px)';
+      e.currentTarget.style.boxShadow = 'var(--shadow-md)';
+      e.currentTarget.style.borderColor = 'var(--border-focus)';
+    }}
+    onMouseLeave={(e) => {
+      e.currentTarget.style.transform = 'translateY(0)';
+      e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
+      e.currentTarget.style.borderColor = 'var(--border-color)';
+    }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+          <span style={{ 
+            background: 'var(--primary-light)', 
+            color: 'var(--primary)', 
+            padding: '4px 10px', 
+            borderRadius: '4px', 
+            fontSize: '0.75rem', 
+            fontWeight: 600,
+            whiteSpace: 'nowrap',
+            border: '1px solid var(--border-focus)'
           }}>
-            {badgeCount}
+            {badgeLabel}
           </span>
-        )}
+          {badgeCount !== undefined && badgeCount > 0 && (
+            <span style={{
+              background: 'var(--error)',
+              color: 'white',
+              borderRadius: '50%',
+              width: '22px',
+              height: '22px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '0.75rem',
+              fontWeight: '600'
+            }}>
+              {badgeCount}
+            </span>
+          )}
+        </div>
+        <Zap size={20} color="#f59e0b" style={{ fill: '#f59e0b', filter: 'drop-shadow(0 2px 4px rgba(245, 158, 11, 0.4))' }} />
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-main)' }}>
-        <Zap size={18} color="#f59e0b" style={{ fill: '#f59e0b' }} />
-        <span style={{ fontSize: '0.9375rem', fontWeight: 500 }}>
-          {message}
-        </span>
+      <div style={{ 
+        color: 'var(--text-main)', 
+        fontSize: '0.95rem', 
+        fontWeight: 500,
+        lineHeight: 1.5
+      }}>
+        {message}
       </div>
     </div>
   );

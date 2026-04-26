@@ -300,16 +300,16 @@ export default function Sidebar({ isOpen }: { isOpen?: boolean }) {
       onMouseLeave={() => setHoveredIdx(null)}
       style={{
         position: 'fixed',
-        top: '60px',
+        top: '64px',
         left: 0,
         bottom: 0,
         width: '60px',
-        backgroundColor: 'var(--bg-card-light)',
+        backgroundColor: 'var(--bg-sidebar)',
         borderRight: '1px solid var(--border-color)',
         zIndex: 900,
         display: 'flex',
         flexDirection: 'column',
-        boxShadow: '2px 0 5px rgba(0,0,0,0.05)'
+        boxShadow: 'var(--shadow-sm)'
       }}
     >
       <div style={{ flex: 1, padding: '1rem 0', display: 'flex', flexDirection: 'column', gap: '0.25rem', overflowY: 'auto', overflowX: 'hidden' }}>
@@ -379,16 +379,16 @@ export default function Sidebar({ isOpen }: { isOpen?: boolean }) {
             maxHeight: 'calc(100vh - 80px)',
             display: 'flex',
             flexDirection: 'column',
-            backgroundColor: 'var(--bg-card-light)',
+            backgroundColor: 'var(--bg-sidebar)',
             borderTop: '1px solid var(--border-color)',
             borderRight: '1px solid var(--border-color)',
             borderBottom: '1px solid var(--border-color)',
-            boxShadow: '4px 4px 15px rgba(0, 0, 0, 0.08)',
-            borderTopRightRadius: '8px',
-            borderBottomRightRadius: '8px',
+            boxShadow: 'var(--shadow-lg)',
+            borderTopRightRadius: '16px',
+            borderBottomRightRadius: '16px',
             zIndex: 1000,
             overflow: 'hidden',
-            animation: 'fadeIn 0.2s ease-out'
+            animation: 'fadeIn 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
           }}
         >
           <div style={{ 

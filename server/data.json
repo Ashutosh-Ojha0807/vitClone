@@ -78,5 +78,53 @@
         {"Course Code": "MAT2001", "Course Title": "Discrete Mathematics", "Exam Type": "CAT 2", "Date": "22-Apr-2026", "Session": "Afternoon", "Seat No": "C12", "Venue": "AB1-301"}
       ]
     }
+  },
+  "events": {
+    "event-registration": {
+      "title": "University Event Registration",
+      "type": "form",
+      "fields": [
+        {"name": "eventName", "label": "Select Event", "type": "select", "options": ["Annual Tech Fest (Vibrance)", "Hackathon 2026", "Cultural Night", "Guest Lecture Series"]},
+        {"name": "teamSize", "label": "Team Size", "type": "select", "options": ["Individual", "Team of 2", "Team of 3", "Team of 4"]},
+        {"name": "dietary", "label": "Dietary Restrictions (if any)", "type": "text"},
+        {"name": "tshirt", "label": "T-Shirt Size", "type": "select", "options": ["S", "M", "L", "XL", "XXL"]}
+      ]
+    }
+  },
+  "online-payments": {
+    "payments": {
+      "title": "Online Fee Payments",
+      "type": "table",
+      "columns": ["Fee Category", "Amount Due", "Due Date", "Status", "Action"],
+      "data": [
+        {"Fee Category": "Tuition Fee - Fall Semester", "Amount Due": "₹ 95,000", "Due Date": "15-Jul-2026", "Status": "Pending", "Action": "Pay Now"},
+        {"Fee Category": "Hostel Fee", "Amount Due": "₹ 0", "Due Date": "01-Aug-2026", "Status": "Paid", "Action": "Download Receipt"},
+        {"Fee Category": "Library Fine", "Amount Due": "₹ 150", "Due Date": "Immediately", "Status": "Pending", "Action": "Pay Now"}
+      ]
+    }
+  },
+  "library": {
+    "online-book-recommendation": {
+      "title": "Recommend a Book for Library",
+      "type": "form",
+      "fields": [
+        {"name": "bookTitle", "label": "Book Title", "type": "text"},
+        {"name": "author", "label": "Author(s)", "type": "text"},
+        {"name": "isbn", "label": "ISBN Number (Optional)", "type": "text"},
+        {"name": "justification", "label": "Why do we need this book?", "type": "textarea"}
+      ]
+    }
+  },
+  "services": {
+    "upload-offer-letter": {
+      "title": "Placement Offer Letter Upload",
+      "type": "form",
+      "fields": [
+        {"name": "companyName", "label": "Company Name", "type": "text"},
+        {"name": "jobRole", "label": "Job Role / Profile", "type": "text"},
+        {"name": "ctc", "label": "Package (CTC in LPA)", "type": "text"},
+        {"name": "offerFile", "label": "Upload Offer Letter PDF (URL Link)", "type": "text"}
+      ]
+    }
   }
 }

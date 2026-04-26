@@ -15,17 +15,17 @@ export default function Layout({ children }: LayoutProps) {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Navbar toggleSidebar={toggleSidebar} />
       
-      <div style={{ display: 'flex', flex: 1, marginTop: '60px' }}>
+      <div style={{ display: 'flex', flex: 1, marginTop: '64px' }}>
         <Sidebar isOpen={isSidebarOpen} />
         
         <main 
           className="layout-main"
           style={{ 
             flex: 1, 
-            marginLeft: isSidebarOpen ? '200px' : '60px',
-            transition: 'margin-left 0.3s ease',
-            padding: '2rem 2rem 2rem 1.5rem',
-            backgroundColor: 'var(--bg-light)'
+            marginLeft: isSidebarOpen ? '240px' : '60px',
+            transition: 'margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+            padding: '2.5rem',
+            backgroundColor: 'transparent'
           }}
         >
           {children}
